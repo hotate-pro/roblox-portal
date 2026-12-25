@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "alg": "PBKDF2-SHA256-100000\u002BAES-256-GCM",
+  "updatedAt": "2026-12-26T04:47:48Z",
+  "salt": "NuXNEKEyipe1ZrHRT6WN3w==",
+  "iv": "PpAyFMOoNk5tLV\u002BO",
+  "data": "NCQueWlFA/aMhsOJG2fCMD1Ynhm8ytmZyCq65bnApFilT8pOG\u002BVI0HXjp/YURqrDBg2oDDChJjIehMqm9WgJ0iEjQoVrO1vYvbPjR8lN9WHjouhxCRMjAf7/wXhdGuxiLuLuWluj5MQ4JSQzPAeLxL7NmBe5KeixyX2WdASaVeYdxw=="
+}

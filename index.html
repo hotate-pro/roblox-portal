@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RobloxRemotePortal — 固定接続ポータル</title>
+  <style>
+    :root {
+      --bg: #07090f;
+      --card: #111623;
+      --surface: #182136;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --rose: #e11d48;
+      --rose2: #f43f5e;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --err: #fca5a5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      width: 100%;
+      background: radial-gradient(circle at 50% 25%, #1e1222 0%, #07090f 100%);
+      color: var(--text);
+      font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72);
+    }
+    .header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .badge {
+      width: 50px; height: 50px; border-radius: 14px; flex-shrink: 0;
+      background: rgba(225, 29, 72, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+    }
+    h1 { font-size: 19px; letter-spacing: -0.01em; }
+    .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .desc { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin-bottom: 16px; }
+    .status-box {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+      word-break: break-all;
+    }
+    .status-box.ok { border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+    .status-box.warn { border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
+    .status-box.err { border-color: rgba(239, 68, 68, 0.5); color: var(--err); }
+    label.field { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    input[type="password"] {
+      width: 100%;
+      background: #090c14;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 15px;
+      outline: none;
+    }
+    input[type="password"]:focus { border-color: var(--rose2); }
+    .checks { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 16px; }
+    .check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #cbd5e1; cursor: pointer; }
+    .check input { width: 16px; height: 16px; accent-color: var(--rose); }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      flex: 1;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: filter 0.12s;
+    }
+    button:hover { filter: brightness(1.08); }
+    button:disabled { opacity: 0.5; pointer-events: none; }
+    .btn-primary { background: linear-gradient(135deg, #e11d48, #be123c); }
+    .btn-secondary { background: var(--surface); border-color: var(--border); flex: 0 0 auto; font-size: 12.5px; padding: 10px 12px; }
+    .btn-jump { background: linear-gradient(135deg, #059669, #047857); width: 100%; margin-top: 10px; }
+    .resolved-box {
+      display: none;
+      margin-top: 14px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .resolved-url { font-size: 12px; color: #a7f3d0; word-break: break-all; margin-bottom: 6px; }
+    .meta { font-size: 11px; color: var(--muted); }
+    .note { margin-top: 14px; font-size: 11px; color: #64748b; text-align: center; line-height: 1.45; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="badge">🎮</div>
+      <div>
+        <h1>RobloxRemotePortal</h1>
+        <div class="subtitle">固定URL 自動追跡ランチャー（GitHub Pages）</div>
+      </div>
+    </div>
+
+    <p class="desc">Cloudflare トンネルのURLが変わっても、このページから最新の接続先を安全に復号して自動ログインします。公開リポジトリには暗号化データのみ保存されています。</p>
+
+    <div id="statusBox" class="status-box">接続準備中... パスワードを入力して接続してください。</div>
+
+    <form id="connectForm">
+      <label class="field" for="pwInput">ポータルパスワード（ホストPCの config.json）</label>
+      <input type="password" id="pwInput" placeholder="パスワードを入力..." autocomplete="current-password" required />
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="chkRemember" checked /> この端末にパスワードを記憶</label>
+        <label class="check"><input type="checkbox" id="chkAutoJump" checked /> 開いたら自動でRoblox画面へジャンプ</label>
+      </div>
+      <div class="btn-row">
+        <button type="submit" id="btnConnect" class="btn-primary">🔓 最新URLを取得して接続</button>
+        <button type="button" id="btnRefresh" class="btn-secondary">🔄 再取得</button>
+      </div>
+    </form>
+
+    <div id="resolvedBox" class="resolved-box">
+      <div id="resolvedUrl" class="resolved-url"></div>
+      <div id="resolvedMeta" class="meta"></div>
+      <button type="button" id="btnJumpNow" class="btn-jump">▶ 今すぐRobloxを開く</button>
+      <button type="button" id="btnCancelAuto" class="btn-secondary hidden" style="width:100%;margin-top:8px;">⏸ 自動ジャンプを停止</button>
+    </div>
+
+    <p class="note">URL変更後もこのブックマークを開くだけでOKです。<br/>自動ジャンプを止めたい場合はURL末尾に <code>?stay=1</code> を付けて開いてください。</p>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const REPO = 'hotate-pro/roblox-portal';
+      const PW_KEY = 'rbx_launcher_pw';
+      const AUTO_KEY = 'rbx_launcher_autojump';
+      const stayParam = new URLSearchParams(location.search).get('stay') === '1';
+
+      const el = (id) => document.getElementById(id);
+      const pwInput = el('pwInput');
+      const chkRemember = el('chkRemember');
+      const chkAutoJump = el('chkAutoJump');
+      const statusBox = el('statusBox');
+      const resolvedBox = el('resolvedBox');
+      const resolvedUrl = el('resolvedUrl');
+      const resolvedMeta = el('resolvedMeta');
+      const btnConnect = el('btnConnect');
+      const btnRefresh = el('btnRefresh');
+      const btnJumpNow = el('btnJumpNow');
+      const btnCancelAuto = el('btnCancelAuto');
+
+      let autoJumpTimer = null;
+      let latestTargetUrl = '';
+
+      // Restore saved preferences
+      const savedPw = localStorage.getItem(PW_KEY);
+      if (savedPw) pwInput.value = savedPw;
+      const savedAuto = localStorage.getItem(AUTO_KEY);
+      chkAutoJump.checked = savedAuto !== '0';
+
+      function setStatus(text, cls = '') {
+        statusBox.className = 'status-box' + (cls ? ' ' + cls : '');
+        statusBox.textContent = text;
+      }
+
+      function cancelAutoJump() {
+        if (autoJumpTimer) {
+          clearInterval(autoJumpTimer);
+          autoJumpTimer = null;
+        }
+        btnCancelAuto.classList.add('hidden');
+      }
+
+      function b64ToBytes(b64) {
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      function bytesToHexUpper(bytes) {
+        return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+      }
+
+      async function fetchEncryptedEndpoint() {
+        const ts = Date.now();
+        const sources = [
+          {
+            url: `https://api.github.com/repos/${REPO}/contents/endpoint.json?ref=main&_=${ts}`,
+            headers: { 'Accept': 'application/vnd.github.raw+json' }
+          },
+          {
+            url: `https://raw.githubusercontent.com/${REPO}/main/endpoint.json?_=${ts}`,
+            headers: {}
+          },
+          {
+            url: `./endpoint.json?_=${ts}`,
+            headers: {}
+          }
+        ];
+
+        let lastErr = null;
+        for (const src of sources) {
+          try {
+            const resp = await fetch(src.url, { headers: src.headers, cache: 'no-store' });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const json = await resp.json();
+            if (json && typeof json === 'object') return json;
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+        throw lastErr || new Error('endpoint.json の取得に失敗しました');
+      }
+
+      async function decryptEndpoint(payload, password) {
+        if (!payload.data || !payload.salt || !payload.iv) {
+          throw new Error('ホストPC側のトンネルURLがまだ同期されていません。');
+        }
+        const enc = new TextEncoder();
+        const salt = b64ToBytes(payload.salt);
+        const iv = b64ToBytes(payload.iv);
+        const data = b64ToBytes(payload.data);
+
+        const baseKey = await crypto.subtle.importKey(
+          'raw', enc.encode(password), { name: 'PBKDF2' }, false, ['deriveKey']
+        );
+        const aesKey = await crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+          baseKey,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['decrypt']
+        );
+        const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, data);
+        return JSON.parse(new TextDecoder().decode(plainBuf));
+      }
+
+      async function buildAuthJumpUrl(baseUrl, password) {
+        const enc = new TextEncoder();
+        const nowSec = Math.floor(Date.now() / 1000);
+        const pwDigest = await crypto.subtle.digest('SHA-256', enc.encode('RobloxRemotePortal_AuthV1::' + password));
+        const pwHashHex = bytesToHexUpper(new Uint8Array(pwDigest));
+        const hmacKey = await crypto.subtle.importKey(
+          'raw', enc.encode(pwHashHex), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+        );
+        const sigBuf = await crypto.subtle.sign('HMAC', hmacKey, enc.encode('roblox-jump:' + nowSec));
+        const sigHex = bytesToHexUpper(new Uint8Array(sigBuf));
+        return `${baseUrl.replace(/\/+$/, '')}/#auth=${nowSec}.${sigHex}`;
+      }
+
+      async function pingTunnel(url) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 3500);
+        const t0 = performance.now();
+        try {
+          const resp = await fetch(`${url.replace(/\/+$/, '')}/api/auth/status`, {
+            method: 'GET',
+            mode: 'cors',
+            cache: 'no-store',
+            signal: ctrl.signal
+          });
+          clearTimeout(timer);
+          if (!resp.ok) return { online: false, ms: null };
+          return { online: true, ms: Math.max(1, Math.round(performance.now() - t0)) };
+        } catch {
+          clearTimeout(timer);
+          return { online: false, ms: null };
+        }
+      }
+
+      async function resolveAndConnect(allowAutoJump) {
+        cancelAutoJump();
+        const pw = pwInput.value;
+        if (!pw) {
+          setStatus('パスワードを入力してください。', 'warn');
+          pwInput.focus();
+          return;
+        }
+
+        if (chkRemember.checked) localStorage.setItem(PW_KEY, pw);
+        else localStorage.removeItem(PW_KEY);
+        localStorage.setItem(AUTO_KEY, chkAutoJump.checked ? '1' : '0');
+
+        btnConnect.disabled = true;
+        btnRefresh.disabled = true;
+        setStatus('最新の暗号化トンネルURLを取得しています...');
+
+        try {
+          const encPayload = await fetchEncryptedEndpoint();
+          const info = await decryptEndpoint(encPayload, pw);
+          if (!info || !info.url) throw new Error('復号結果にURLが含まれていません。');
+
+          latestTargetUrl = info.url;
+          const updatedAt = info.ts ? new Date(info.ts * 1000).toLocaleString('ja-JP') : (encPayload.updatedAt || '不明');
+          resolvedUrl.textContent = info.url;
+          resolvedMeta.textContent = `方式: ${info.provider || 'cloudflare_quick'} ・ 最終同期: ${updatedAt}`;
+          resolvedBox.style.display = 'block';
+
+          setStatus('ホストPCの稼働状況を確認中...');
+          const ping = await pingTunnel(info.url);
+
+          if (ping.online) {
+            setStatus(`🟢 ホストPCオンライン（応答 ${ping.ms} ms）`, 'ok');
+          } else {
+            setStatus('🟡 トンネル応答待ち（PC起動中・再接続中の可能性があります。「▶ 今すぐRobloxを開く」も試せます）', 'warn');
+          }
+
+          if (allowAutoJump && chkAutoJump.checked && !stayParam && ping.online) {
+            let left = 1;
+            btnCancelAuto.classList.remove('hidden');
+            btnJumpNow.textContent = `▶ ${left}秒後に自動でRobloxを開きます...`;
+            autoJumpTimer = setInterval(async () => {
+              left--;
+              if (left <= 0) {
+                cancelAutoJump();
+                const jumpUrl = await buildAuthJumpUrl(latestTargetUrl, pw);
+                location.href = jumpUrl;
+              } else {
+                btnJumpNow.textContent = `▶ ${left}秒後に自動でRobloxを開きます...`;
+              }
+            }, 900);
+          } else {
+            btnJumpNow.textContent = '▶ 今すぐRobloxを開く';
+          }
+        } catch (err) {
+          resolvedBox.style.display = 'none';
+          const msg = (err && err.name === 'OperationError')
+            ? 'パスワードが違うか、暗号化データが破損しています。'
+            : (err?.message || '取得エラー');
+          setStatus(`❌ ${msg}`, 'err');
+        } finally {
+          btnConnect.disabled = false;
+          btnRefresh.disabled = false;
+        }
+      }
+
+      el('connectForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        resolveAndConnect(true);
+      });
+
+      btnRefresh.addEventListener('click', () => resolveAndConnect(false));
+
+      btnJumpNow.addEventListener('click', async () => {
+        cancelAutoJump();
+        if (!latestTargetUrl || !pwInput.value) return;
+        btnJumpNow.disabled = true;
+        btnJumpNow.textContent = '認証リンクを作成中...';
+        const jumpUrl = await buildAuthJumpUrl(latestTargetUrl, pwInput.value);
+        location.href = jumpUrl;
+      });
+
+      btnCancelAuto.addEventListener('click', () => {
+        cancelAutoJump();
+        btnJumpNow.textContent = '▶ 今すぐRobloxを開く';
+      });
+
+      // Auto-resolve when password is already saved on this device
+      if (savedPw) {
+        resolveAndConnect(!stayParam);
+      }
+    })();
+  </script>
+</body>
+</html>
